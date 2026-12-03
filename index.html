@@ -1008,35 +1008,24 @@
 
   <script>
 (function fixDesktopModeLayout() {
-  function adjustViewportForDesktopMode() {
-    let meta = document.querySelector('meta[name="viewport"]');
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.name = 'viewport';
-      document.head.appendChild(meta);
-    }
-
+  function adjustZoom() {
     const isTouch = navigator.maxTouchPoints > 1;
     const isDesktopUA = /Windows|Macintosh|Linux x86_64/i.test(navigator.userAgent);
 
-    document.documentElement.style.zoom = "";
-    document.body.style.zoom = "";
-    document.body.style.height = "";
-
-    if (isTouch && isDesktopUA) {
-      const deviceWidth = Math.min(window.screen.width || 390, window.screen.height || 844);
-      meta.setAttribute(
-        'content',
-        `width=${deviceWidth}, initial-scale=1.0, maximum-scale=1.0, user-scalable=no`
-      );
+    if (isTouch && isDesktopUA && window.innerWidth > 540) {
+      const targetWidth = Math.min(window.screen.width || 390, window.screen.height || 844);
+      const scale = window.innerWidth / targetWidth;
+      document.documentElement.style.zoom = scale.toFixed(3);
+      document.body.style.minHeight = (window.innerHeight / scale) + "px";
     } else {
-      meta.setAttribute('content', 'width=device-width, initial-scale=1.0');
+      document.documentElement.style.zoom = "";
+      document.body.style.minHeight = "100dvh";
     }
   }
 
-  adjustViewportForDesktopMode();
-  window.addEventListener('resize', adjustViewportForDesktopMode);
-  window.addEventListener('orientationchange', adjustViewportForDesktopMode);
+  adjustZoom();
+  window.addEventListener("resize", adjustZoom);
+  window.addEventListener("orientationchange", adjustZoom);
 })();
     
     // ================= ZERO-PERMISSION OPFS STORAGE ENGINE =================
