@@ -1,51 +1,43 @@
-// Cache name ko v1 se v2 karein taaki naya code forcefully load ho
-const CACHE_NAME = "docvault-cache-v7";
-
-const ASSETS_TO_CACHE = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+const CACHE_NAME = 'docvault-auto-cache';
+const OFFLINE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json'
 ];
 
-// Install Event
-self.addEventListener("install", (event) => {
-  self.skipWaiting(); // Naye version ko turant activate karega
+// 1. Install hote hi turant activate ho jao (Purane SW ka wait mat karo)
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(OFFLINE_ASSETS))
   );
 });
 
-// Activate Event - Purane v1 cache ko delete karega
-self.addEventListener("activate", (event) => {
+// 2. Purane kisi bhi version ke caches automatic delete karke control le lo
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key); // Old cache wiped out
-          }
-        })
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
   );
-  return self.clients.claim();
 });
 
-// Fetch Event - Network first fallback strategy
-self.addEventListener("fetch", (event) => {
+// 3. NETWORK-FIRST: Online hone par hamesha fresh file laao & cache update karo; Offline hone par cache se chalao
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        return caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, networkResponse.clone());
-          return networkResponse;
-        });
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
+        }
+        return networkResponse;
       })
       .catch(() => caches.match(event.request))
   );
