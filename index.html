@@ -1008,6 +1008,24 @@
   </div>
 
   <script>
+(function fixDesktopModeLayout() {
+  function adjustZoom() {
+    const isTouch = navigator.maxTouchPoints > 1;
+    const isDesktopUA = /Windows|Macintosh|Linux x86_64/i.test(navigator.userAgent);
+    if (isTouch && isDesktopUA && window.innerWidth > 600) {
+      const targetWidth = window.screen.width || 390;
+      const scale = (window.innerWidth / targetWidth).toFixed(2);
+      document.documentElement.style.zoom = scale;
+      document.body.style.height = (window.innerHeight / scale) + "px";
+    } else {
+      document.documentElement.style.zoom = "";
+      document.body.style.height = "100%";
+    }
+  }
+  adjustZoom();
+  window.addEventListener("resize", adjustZoom);
+})();
+    
     // ================= ZERO-PERMISSION OPFS STORAGE ENGINE =================
     let derivedKeyBundle = null;
     let currentSessionUser = null;
