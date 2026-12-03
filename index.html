@@ -1011,19 +1011,41 @@
   function adjustZoom() {
     const isTouch = navigator.maxTouchPoints > 1;
     const isDesktopUA = /Windows|Macintosh|Linux x86_64/i.test(navigator.userAgent);
+    const appContainer = document.querySelector(".app-container");
+    const modalContents = document.querySelectorAll(".modal-overlay > div");
+    const viewerCard = document.querySelector(".modal-viewer-card");
+
+    document.documentElement.style.zoom = "";
+    document.body.style.minHeight = "100dvh";
 
     if (isTouch && isDesktopUA && window.innerWidth > 540) {
       const targetWidth = Math.min(window.screen.width || 390, window.screen.height || 844);
       const scale = window.innerWidth / targetWidth;
-      document.documentElement.style.zoom = scale.toFixed(3);
-      document.body.style.minHeight = (window.innerHeight / scale) + "px";
+      const scaleStr = scale.toFixed(3);
+
+      if (appContainer) appContainer.style.zoom = scaleStr;
+      modalContents.forEach(el => {
+        el.style.zoom = scaleStr;
+      });
+      if (viewerCard) {
+        viewerCard.style.height = (82 / scale).toFixed(2) + "vh";
+      }
     } else {
-      document.documentElement.style.zoom = "";
-      document.body.style.minHeight = "100dvh";
+      if (appContainer) appContainer.style.zoom = "";
+      modalContents.forEach(el => {
+        el.style.zoom = "";
+      });
+      if (viewerCard) {
+        viewerCard.style.height = "82vh";
+      }
     }
   }
 
-  adjustZoom();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", adjustZoom);
+  } else {
+    adjustZoom();
+  }
   window.addEventListener("resize", adjustZoom);
   window.addEventListener("orientationchange", adjustZoom);
 })();
