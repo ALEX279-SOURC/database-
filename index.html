@@ -44,14 +44,13 @@
     }
 
     body.auth-locked {
-      position: fixed;
-      inset: 0;
       width: 100%;
-      height: 100dvh;
-      overflow: hidden;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
       align-items: center;
+      justify-content: center;
       padding: 16px;
-      touch-action: none;
     }
 
     .app-container {
@@ -1009,21 +1008,35 @@
 
   <script>
 (function fixDesktopModeLayout() {
-  function adjustZoom() {
+  function adjustViewportForDesktopMode() {
+    let meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'viewport';
+      document.head.appendChild(meta);
+    }
+
     const isTouch = navigator.maxTouchPoints > 1;
     const isDesktopUA = /Windows|Macintosh|Linux x86_64/i.test(navigator.userAgent);
-    if (isTouch && isDesktopUA && window.innerWidth > 600) {
-      const targetWidth = window.screen.width || 390;
-      const scale = (window.innerWidth / targetWidth).toFixed(2);
-      document.documentElement.style.zoom = scale;
-      document.body.style.height = (window.innerHeight / scale) + "px";
+
+    document.documentElement.style.zoom = "";
+    document.body.style.zoom = "";
+    document.body.style.height = "";
+
+    if (isTouch && isDesktopUA) {
+      const deviceWidth = Math.min(window.screen.width || 390, window.screen.height || 844);
+      meta.setAttribute(
+        'content',
+        `width=${deviceWidth}, initial-scale=1.0, maximum-scale=1.0, user-scalable=no`
+      );
     } else {
-      document.documentElement.style.zoom = "";
-      document.body.style.height = "100%";
+      meta.setAttribute('content', 'width=device-width, initial-scale=1.0');
     }
   }
-  adjustZoom();
-  window.addEventListener("resize", adjustZoom);
+
+  adjustViewportForDesktopMode();
+  window.addEventListener('resize', adjustViewportForDesktopMode);
+  window.addEventListener('orientationchange', adjustViewportForDesktopMode);
 })();
     
     // ================= ZERO-PERMISSION OPFS STORAGE ENGINE =================
