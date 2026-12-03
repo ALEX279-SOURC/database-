@@ -2542,9 +2542,17 @@
       }
     }
 
-    // Register & update Service Worker cleanly
+       // Register & auto-reload on Service Worker update (No manual version bump needed)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) {
+            refreshing = true;
+            window.location.reload();
+          }
+        });
+
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
           .then((reg) => reg.update())
           .catch((err) => console.warn('Service Worker failed:', err));
